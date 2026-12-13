@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KNN Klasifikasi: Iris dan Balance Scale</title>
+<meta name="description" content="Tugas klasifikasi K-Nearest Neighbors: demo interaktif, hasil K=3/5/7, dan eksperimen train-test split pada dataset Iris dan Balance Scale.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌸</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EDF1F5;--ink:#0F1B2D;--mut:#55667A;--line:#C9D3DF;--card:#fff;--c0:#0E9F8E;--c1:#D98E04;--c2:#5B4BDB;--ok:#D6F2E4;--bad:#FADADD;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0E1622;--ink:#E7EDF5;--mut:#93A4B8;--line:#27364A;--card:#152233;--c0:#2DD4BF;--c1:#F5B83D;--c2:#9A8CFF;--ok:#14452F;--bad:#53222A;color-scheme:dark}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 "Instrument Sans",system-ui,sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;line-height:1.15;margin:0}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header{padding:44px 0 24px}
+h1{font-size:clamp(2rem,5vw,3.2rem);font-weight:700;max-width:16ch}
+.lead{color:var(--mut);max-width:60ch;margin:14px 0 0}
+nav{display:flex;gap:18px;flex-wrap:wrap;margin-top:18px}nav a{color:var(--ink);font-weight:600;text-decoration:none;border-bottom:2px solid var(--line)}nav a:hover{border-color:var(--ink)}
+section{padding:36px 0;border-top:1px solid var(--line)}
+h2{font-size:1.7rem;margin-bottom:6px}.sub{color:var(--mut);margin:0 0 20px;max-width:70ch}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px}
+.tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+button,select,input{font:inherit;color:inherit}
+.tab{background:transparent;border:1px solid var(--line);border-radius:999px;padding:6px 16px;cursor:pointer}
+.tab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--c2);outline-offset:2px}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:18px}
+label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mut);gap:4px}
+select,input[type=number]{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
+input[type=range]{accent-color:var(--c2);width:100%}
+.res{display:grid;grid-template-columns:minmax(220px,1fr) 2fr;gap:24px}
+@media(max-width:760px){.res{grid-template-columns:1fr}}
+.pred{font-family:"Bricolage Grotesque",sans-serif;font-size:2rem;font-weight:700}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.85rem;font-weight:600}
+.bar{display:grid;grid-template-columns:110px 1fr 24px;gap:8px;align-items:center;margin:6px 0;font-size:.9rem}
+.bar i{display:block;height:14px;border-radius:3px;transition:width .35s}
+.sc{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem;font-variant-numeric:tabular-nums}
+th,td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:600;color:var(--mut)}
+tr.in td{background:color-mix(in srgb,var(--c2) 12%,transparent)}
+tr.out td{opacity:.55}
+td.ok{background:var(--ok)}td.bad{background:var(--bad)}td.best{background:var(--ok);font-weight:600}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}@media(max-width:820px){.two{grid-template-columns:1fr}}
+h3{font-size:1.15rem;margin:0 0 10px}
+.note{color:var(--mut);font-size:.9rem;margin-top:10px}
+ul.an{padding-left:20px;max-width:75ch}ul.an li{margin-bottom:8px}
+footer{padding:28px 0 48px;border-top:1px solid var(--line);color:var(--mut);font-size:.9rem}
+svg text{fill:var(--mut);font:11px "Instrument Sans",sans-serif}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Klasifikasi dengan K-Nearest Neighbors</h1>
+<p class="lead">Coba sendiri bagaimana KNN memilih kelas: geser nilai K, ubah fitur, dan lihat tetangga terdekat yang ikut memilih. Di bawahnya ada hasil tugas pada dataset Iris dan Balance Scale.</p>
+<nav><a href="#demo">Demo</a><a href="#hasil">Hasil K=3, 5, 7</a><a href="#split">Eksperimen split</a><a href="#analisis">Analisis</a></nav>
+</div></header>
+<main class="wrap">
+<section id="demo" style="border-top:0">
+<h2>Demo interaktif</h2>
+<p class="sub">Pilih dataset dan data uji, atau ketik nilai fitur sendiri. Jarak dihitung dengan Euclidean terhadap 45 data latih.</p>
+<div class="panel">
+<div class="tabs" role="group" aria-label="Dataset"><button class="tab" data-ds="iris" aria-pressed="true">Iris</button><button class="tab" data-ds="bal" aria-pressed="false">Balance Scale</button></div>
+<div class="ctl">
+<label>Data uji<select id="ti"></select></label>
+<label>K = <b id="kv">3</b><input type="range" id="k" min="1" max="15" value="3"></label>
+</div>
+<div class="ctl" id="feats"></div>
+<div class="res" aria-live="polite">
+<div><div class="note" style="margin:0">Prediksi</div><div class="pred" id="pred"></div><div id="act" class="note"></div><div id="votes" style="margin-top:14px"></div></div>
+<div class="sc"><table><thead><tr><th>Rank</th><th>Id latih</th><th>Kelas</th><th>Jarak</th></tr></thead><tbody id="nb"></tbody></table><p class="note">Baris yang tidak diredupkan adalah K tetangga terdekat. Jika jarak sama, Id yang lebih kecil didahulukan.</p></div>
+</div></div>
+</section>
+
+<section id="hasil">
+<h2>Hasil klasifikasi 9 data uji</h2>
+<p class="sub">Prediksi untuk K = 3, 5, dan 7, dibandingkan dengan kelas asli. Sel hijau benar, merah salah.</p>
+<div class="two"><div><h3>Iris</h3><div class="sc" id="r-iris"></div></div><div><h3>Balance Scale</h3><div class="sc" id="r-bal"></div></div></div>
+</section>
+
+<section id="split">
+<h2>Eksperimen train-test split</h2>
+<p class="sub">Akurasi untuk K = 1 sampai 20 pada rasio 80:20, 70:30, dan 60:40 (data gabungan latih dan uji dari file tugas, 54 baris per dataset).</p>
+<div class="panel">
+<div class="tabs" role="group" aria-label="Dataset eksperimen"><button class="tab" data-ed="iris" aria-pressed="true">Iris</button><button class="tab" data-ed="bal" aria-pressed="false">Balance Scale</button></div>
+<div class="tabs" role="group" aria-label="Jenis hasil"><button class="tab" data-em="acc" aria-pressed="true">Satu split (seed 42)</button><button class="tab" data-em="avg" aria-pressed="false">Rata-rata 100 split</button></div>
+<div class="two"><div class="sc" id="et"></div><div id="ec"></div></div>
+<p class="note">K terbaik = akurasi tertinggi; jika seri, diambil K terkecil. Data uji hanya 11 sampai 22 baris, jadi satu split mudah berubah saat seed diganti.</p>
+</div>
+</section>
+
+<section id="analisis">
+<h2>Analisis</h2>
+<ul class="an">
+<li><b>Iris:</b> akurasi 100% (9/9) untuk K=3, 5, dan 7. Setosa terpisah jelas; hanya versicolor dan virginica yang kadang menerima suara dari kelas lain pada K besar.</li>
+<li><b>Balance Scale:</b> akurasi 88,9% (K=3), 77,8% (K=5), dan 77,8% (K=7). K yang lebih besar justru menurunkan akurasi.</li>
+<li>Kelas Balance Scale ditentukan oleh perbandingan berat × jarak di kedua sisi, bukan kedekatan nilai fitur, sehingga jarak Euclidean pada fitur mentah kurang cocok. Data uji juga di luar rentang data latih (L-Weight latih hanya 1 sampai 2).</li>
+<li>Banyak jarak yang sama persis di Balance Scale; aturan seri yang dipakai adalah Id latih terkecil, dan aturan lain bisa mengubah sebagian hasil.</li>
+<li>Pada eksperimen split, Iris terbaik di K kecil (K=1), sedangkan Balance Scale paling baik di K sedang (sekitar 5 sampai 7) bila dirata-rata dari 100 split. Rasio 80:20 sedikit lebih baik daripada 60:40.</li>
+</ul>
+</section>
+</main>
+<footer><div class="wrap">Moch Tansya Ahsan Waldy · 2413020111 · Universitas Nusantara PGRI · Tugas Machine Learning, Klasifikasi KNN</div></footer>
+<script>
+const D={"iris":{"name":"Iris","feat":["Sepal L","Sepal W","Petal L","Petal W"],"cls":["Iris-setosa","Iris-versicolor","Iris-virginica"],"tr":[[5.1,3.5,1.4,0.2,0],[4.9,3.0,1.4,0.2,0],[4.7,3.2,1.3,0.2,0],[4.6,3.1,1.5,0.2,0],[5.0,3.6,1.4,0.2,0],[5.4,3.9,1.7,0.4,0],[4.6,3.4,1.4,0.3,0],[5.0,3.4,1.5,0.2,0],[4.4,2.9,1.4,0.2,0],[4.9,3.1,1.5,0.1,0],[5.4,3.7,1.5,0.2,0],[4.8,3.4,1.6,0.2,0],[4.8,3.0,1.4,0.1,0],[4.3,3.0,1.1,0.1,0],[5.8,4.0,1.2,0.2,0],[7.0,3.2,4.7,1.4,1],[6.4,3.2,4.5,1.5,1],[6.9,3.1,4.9,1.5,1],[5.5,2.3,4.0,1.3,1],[6.5,2.8,4.6,1.5,1],[5.7,2.8,4.5,1.3,1],[6.3,3.3,4.7,1.6,1],[4.9,2.4,3.3,1.0,1],[6.6,2.9,4.6,1.3,1],[5.2,2.7,3.9,1.4,1],[5.0,2.0,3.5,1.0,1],[5.9,3.0,4.2,1.5,1],[6.0,2.2,4.0,1.0,1],[6.1,2.9,4.7,1.4,1],[5.6,2.9,3.6,1.3,1],[6.3,3.3,6.0,2.5,2],[5.8,2.7,5.1,1.9,2],[7.1,3.0,5.9,2.1,2],[6.3,2.9,5.6,1.8,2],[6.5,3.0,5.8,2.2,2],[7.6,3.0,6.6,2.1,2],[4.9,2.5,4.5,1.7,2],[7.3,2.9,6.3,1.8,2],[6.7,2.5,5.8,1.8,2],[7.2,3.6,6.1,2.5,2],[6.5,3.2,5.1,2.0,2],[6.4,2.7,5.3,1.9,2],[6.8,3.0,5.5,2.1,2],[5.7,2.5,5.0,2.0,2],[5.8,2.8,5.1,2.4,2]],"te":[[4.8,3.1,1.6,0.2,0],[5.4,3.4,1.5,0.4,0],[5.2,4.1,1.5,0.1,0],[5.5,2.4,3.8,1.1,1],[5.5,2.4,3.7,1.0,1],[5.4,3.0,4.5,1.5,1],[5.8,2.7,5.1,1.9,2],[6.8,3.2,5.9,2.3,2],[6.7,3.3,5.7,2.5,2]]},"bal":{"name":"Balance Scale","feat":["L-Weight","L-Distance","R-Weight","R-Distance"],"cls":["R","L","B"],"tr":[[1.0,1.0,1.0,2.0,0],[1.0,1.0,1.0,3.0,0],[1.0,1.0,1.0,4.0,0],[1.0,1.0,1.0,5.0,0],[1.0,1.0,2.0,1.0,0],[1.0,1.0,2.0,2.0,0],[1.0,1.0,2.0,3.0,0],[1.0,1.0,2.0,4.0,0],[1.0,1.0,2.0,5.0,0],[1.0,1.0,3.0,1.0,0],[1.0,1.0,3.0,2.0,0],[1.0,1.0,3.0,3.0,0],[1.0,1.0,3.0,4.0,0],[1.0,1.0,3.0,5.0,0],[1.0,1.0,4.0,1.0,0],[1.0,2.0,1.0,1.0,1],[1.0,3.0,1.0,1.0,1],[1.0,3.0,1.0,2.0,1],[1.0,3.0,2.0,1.0,1],[1.0,4.0,1.0,1.0,1],[1.0,4.0,1.0,2.0,1],[1.0,4.0,1.0,3.0,1],[1.0,4.0,2.0,1.0,1],[1.0,4.0,3.0,1.0,1],[1.0,5.0,1.0,1.0,1],[1.0,5.0,1.0,2.0,1],[1.0,5.0,1.0,3.0,1],[1.0,5.0,1.0,4.0,1],[1.0,5.0,2.0,1.0,1],[1.0,5.0,2.0,2.0,1],[1.0,1.0,1.0,1.0,2],[1.0,2.0,1.0,2.0,2],[1.0,2.0,2.0,1.0,2],[1.0,3.0,1.0,3.0,2],[1.0,3.0,3.0,1.0,2],[1.0,4.0,1.0,4.0,2],[1.0,4.0,2.0,2.0,2],[1.0,4.0,4.0,1.0,2],[1.0,5.0,1.0,5.0,2],[1.0,5.0,5.0,1.0,2],[2.0,1.0,1.0,2.0,2],[2.0,1.0,2.0,1.0,2],[2.0,2.0,1.0,4.0,2],[2.0,2.0,2.0,2.0,2],[2.0,2.0,4.0,1.0,2]],"te":[[4.0,3.0,4.0,3.0,2],[4.0,4.0,4.0,4.0,2],[4.0,5.0,4.0,5.0,2],[2.0,4.0,1.0,5.0,1],[2.0,4.0,2.0,1.0,1],[2.0,4.0,2.0,2.0,1],[2.0,1.0,5.0,3.0,0],[2.0,1.0,5.0,4.0,0],[2.0,1.0,5.0,5.0,0]]},"exp":{"iris":{"80:20":{"acc":[0.9091,0.9091,0.9091,0.9091,0.9091,0.9091,0.9091,0.9091,0.9091,0.9091,0.9091,0.9091,0.8182,0.8182,0.8182,0.8182,0.8182,0.8182,0.8182,0.8182],"avg":[0.9827,0.9782,0.9827,0.9709,0.9773,0.9682,0.9755,0.9636,0.9673,0.9491,0.9564,0.9345,0.9473,0.9345,0.9373,0.9336,0.9291,0.9245,0.9273,0.9209],"ntr":43,"nte":11},"70:30":{"acc":[0.9412,0.9412,0.9412,0.9412,0.9412,0.9412,0.9412,0.9412,0.9412,0.9412,0.8824,0.8824,0.8824,0.8824,0.8824,0.8824,0.8824,0.8235,0.8235,0.8235],"avg":[0.9794,0.9712,0.9776,0.9665,0.9718,0.9576,0.9629,0.9471,0.95,0.9318,0.9353,0.9229,0.9282,0.9229,0.9247,0.9206,0.9241,0.9071,0.9106,0.8929],"ntr":37,"nte":17},"60:40":{"acc":[0.9545,0.9545,0.9545,0.9545,0.9545,0.9091,0.9091,0.9091,0.9091,0.8636,0.8636,0.8636,0.8636,0.8636,0.8182,0.8182,0.8636,0.8636,0.8636,0.6364],"avg":[0.9768,0.9605,0.9723,0.9568,0.9655,0.9468,0.9486,0.9277,0.9309,0.9209,0.9268,0.9191,0.9214,0.9132,0.9141,0.8973,0.8914,0.8814,0.8709,0.7818],"ntr":32,"nte":22}},"bal":{"80:20":{"acc":[0.6364,0.8182,0.8182,0.8182,0.7273,0.9091,0.8182,0.8182,0.8182,0.8182,0.7273,0.7273,0.7273,0.5455,0.5455,0.6364,0.6364,0.6364,0.7273,0.7273],"avg":[0.63,0.6227,0.6782,0.6891,0.7482,0.7736,0.7936,0.7791,0.7691,0.7345,0.7436,0.7309,0.73,0.7191,0.7291,0.7218,0.7236,0.7282,0.7273,0.7309],"ntr":43,"nte":11},"70:30":{"acc":[0.5294,0.6471,0.6471,0.6471,0.7647,0.7647,0.7647,0.6471,0.7647,0.7647,0.7647,0.5882,0.6471,0.6471,0.6471,0.6471,0.6471,0.6471,0.7059,0.8235],"avg":[0.64,0.6359,0.6965,0.7035,0.7535,0.7459,0.7618,0.7382,0.7482,0.7359,0.7418,0.7235,0.7259,0.73,0.7282,0.73,0.7306,0.7347,0.7335,0.7435],"ntr":37,"nte":17},"60:40":{"acc":[0.5455,0.5909,0.5455,0.6818,0.7273,0.6818,0.7727,0.7273,0.7273,0.7273,0.6818,0.5909,0.5909,0.5909,0.6364,0.6364,0.6818,0.6818,0.6818,0.6818],"avg":[0.65,0.6455,0.7182,0.7073,0.7573,0.7409,0.7536,0.7391,0.7432,0.7277,0.7327,0.725,0.72,0.7259,0.7332,0.725,0.7264,0.7336,0.7064,0.6986],"ntr":32,"nte":22}}}};
+const $=s=>document.querySelector(s),COL=i=>`var(--c${i})`;
+const pct=x=>(x*100).toFixed(1).replace(".",",")+"%";
+function knn(d,f,K){const r=d.tr.map((t,i)=>({id:i+1,c:t[4],d:+Math.sqrt([0,1,2,3].reduce((s,j)=>s+(t[j]-f[j])**2,0)).toFixed(6)}));
+r.sort((a,b)=>a.d-b.d||a.id-b.id);const v=d.cls.map(()=>0);r.slice(0,K).forEach(x=>v[x.c]++);return{r,v,p:v.indexOf(Math.max(...v))}}
+const chip=(d,c)=>`<span class="dot" style="background:${COL(c)}"></span>${d.cls[c]}`;
+let ds="iris";
+function setDs(k){ds=k;const d=D[k];
+ $("#ti").innerHTML=d.te.map((t,i)=>`<option value="${i}">Uji ${i+1} (${d.cls[t[4]]})</option>`).join("");
+ $("#feats").innerHTML=d.feat.map((n,j)=>`<label>${n}<input type="number" step="any" id="f${j}"></label>`).join("");
+ d.feat.forEach((_,j)=>$("#f"+j).addEventListener("input",()=>{custom=true;draw()}));loadTest()}
+let custom=false;
+function loadTest(){const d=D[ds],t=d.te[+$("#ti").value];d.feat.forEach((_,j)=>$("#f"+j).value=t[j]);custom=false;draw()}
+function draw(){const d=D[ds],K=+$("#k").value,f=d.feat.map((_,j)=>parseFloat($("#f"+j).value));$("#kv").textContent=K;
+ if(f.some(isNaN)){$("#pred").textContent="Isi semua fitur";return}
+ const {r,v,p}=knn(d,f,K);$("#pred").innerHTML=chip(d,p);
+ const t=d.te[+$("#ti").value];$("#act").textContent=custom?"Nilai fitur diubah, tidak ada kelas asli.":"Kelas asli: "+d.cls[t[4]]+(t[4]===p?" (benar)":" (salah)");
+ $("#votes").innerHTML=d.cls.map((c,i)=>`<div class="bar"><span>${c}</span><span><i style="width:${v[i]/K*100}%;background:${COL(i)}"></i></span><b>${v[i]}</b></div>`).join("");
+ $("#nb").innerHTML=r.slice(0,15).map((x,i)=>`<tr class="${i<K?"in":"out"}"><td>${i+1}</td><td>${x.id}</td><td>${chip(d,x.c)}</td><td>${x.d.toFixed(4)}</td></tr>`).join("")}
+document.querySelectorAll("[data-ds]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-ds]").forEach(x=>x.setAttribute("aria-pressed",x===b));setDs(b.dataset.ds)});
+$("#ti").onchange=loadTest;$("#k").oninput=draw;
+function results(k){const d=D[k],Ks=[3,5,7],acc=Ks.map(()=>0);
+ let h=`<table><thead><tr><th>Uji</th><th>Asli</th>${Ks.map(x=>`<th>K=${x}</th>`).join("")}</tr></thead><tbody>`;
+ d.te.forEach((t,i)=>{h+=`<tr><td>${i+1}</td><td>${d.cls[t[4]].replace("Iris-","")}</td>`;
+  Ks.forEach((K,q)=>{const p=knn(d,t,K).p,ok=p===t[4];acc[q]+=ok;h+=`<td class="${ok?"ok":"bad"}">${d.cls[p].replace("Iris-","")}</td>`});h+="</tr>"});
+ h+=`<tr><th colspan="2">Akurasi</th>${acc.map(a=>`<th>${pct(a/d.te.length)} (${a}/${d.te.length})</th>`).join("")}</tr></tbody></table>`;$("#r-"+k).innerHTML=h}
+let ed="iris",em="acc";
+function split(){const E=D.exp[ed],S=["80:20","70:30","60:40"],col=["var(--c0)","var(--c1)","var(--c2)"];
+ const best=S.map(s=>{const a=E[s][em],m=Math.max(...a.map(x=>+x.toFixed(6)));return{m,k:a.findIndex(x=>+x.toFixed(6)===m)+1}});
+ let h=`<table><thead><tr><th>K</th>${S.map(s=>`<th>${s}</th>`).join("")}</tr></thead><tbody>`;
+ for(let k=1;k<=20;k++)h+=`<tr><td>${k}</td>${S.map((s,i)=>`<td class="${k===best[i].k?"best":""}">${pct(E[s][em][k-1])}</td>`).join("")}</tr>`;
+ h+=`<tr><th>K terbaik</th>${best.map(b=>`<th>${b.k} (${pct(b.m)})</th>`).join("")}</tr></tbody></table>`;$("#et").innerHTML=h;
+ const all=S.flatMap(s=>E[s][em]),lo=Math.floor(Math.min(...all)*20)/20,hi=Math.min(1,Math.ceil(Math.max(...all)*20)/20),W=440,H=260,x=k=>40+(k-1)*(W-56)/19,y=v=>H-30-(v-lo)/(hi-lo||1)*(H-50);
+ let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Akurasi terhadap K" width="100%">`;
+ for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;s+=`<line x1="40" x2="${W-16}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="4" y="${y(v)+4}">${Math.round(v*100)}%</text>`}
+ [1,5,10,15,20].forEach(k=>s+=`<text x="${x(k)-4}" y="${H-12}">${k}</text>`);
+ S.forEach((n,i)=>{s+=`<polyline fill="none" stroke="${col[i]}" stroke-width="2.5" points="${E[n][em].map((v,k)=>x(k+1)+","+y(v)).join(" ")}"/><rect x="${50+i*80}" y="4" width="10" height="10" fill="${col[i]}"/><text x="${64+i*80}" y="13">${n}</text>`});
+ $("#ec").innerHTML=s+"</svg>"}
+document.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-ed]").forEach(x=>x.setAttribute("aria-pressed",x===b));ed=b.dataset.ed;split()});
+document.querySelectorAll("[data-em]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-em]").forEach(x=>x.setAttribute("aria-pressed",x===b));em=b.dataset.em;split()});
+setDs("iris");results("iris");results("bal");split();
+</script>
+</body>
+</html>
